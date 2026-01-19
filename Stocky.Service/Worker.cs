@@ -1,18 +1,21 @@
 using Stocky.Core;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.AspNetCore.SignalR;
 
 namespace Stocky.Service;
 
-public class Worker : BackgroundService
+public partial class Worker : BackgroundService
 {
     private readonly ILogger<Worker> _logger; 
     private readonly IServiceScopeFactory _scopeFactory;
-    
-    public Worker(ILogger<Worker> logger, IServiceScopeFactory scopeFactory) 
+    private readonly IHubContext<StockUpdateHub> _hub;
+
+    public Worker(ILogger<Worker> logger, IServiceScopeFactory scopeFactory, IHubContext<StockUpdateHub> hub) 
     {
         _logger = logger;
-        _scopeFactory = scopeFactory; 
+        _scopeFactory = scopeFactory;
+        _hub = hub;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -96,5 +99,17 @@ public class Worker : BackgroundService
                 await Task.Delay(TimeSpan.FromSeconds(10 * attempt), token);
             }
         }
+    }
+
+    public async Task HandleImmediateUpdate(string symbol, string connectionId)
+    {
+        using var scope = _scopeFactory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        await HistoryUpdater.LoadHistoryIncremental(db, symbol, CancellationToken.None);
+        IndicatorCalculator.ComputeIndicatorsForSymbol(db, symbol);
+        await db.SaveChangesAsync();
+
+        await _hub.Clients.Client(connectionId).SendAsync("UpdateComplete", symbol);
     }
 }

@@ -12,7 +12,9 @@ public class AppDbContext : DbContext
     public DbSet<Candle> Candles => Set<Candle>();
     public DbSet<WatchlistItem> Watchlist => Set<WatchlistItem>();
 
-    public string DbPath { get; }
+    public AppDbContext() 
+    { 
+    }
 
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) 
     { 
@@ -34,4 +36,22 @@ public class AppDbContext : DbContext
         model.Entity<WatchlistItem>()
             .HasKey(w => w.Id);
     }
+
+    protected override void OnConfiguring(DbContextOptionsBuilder options)
+    {
+        if (!options.IsConfigured)
+        {
+            var baseDir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Stocky",
+                "Data");
+
+            Directory.CreateDirectory(baseDir);
+
+            var dbPath = Path.Combine(baseDir, "stocky.db");
+
+            options.UseSqlite($"Data Source={dbPath}");
+        }
+    }
+
 }

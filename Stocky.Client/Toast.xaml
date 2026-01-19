@@ -1,0 +1,14 @@
+﻿<UserControl x:Class="Stocky.Client.Toast"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Height="40" Width="300">
+    <Border Background="#FF323232"
+            CornerRadius="6"
+            Padding="10"
+            Opacity="0.95">
+        <TextBlock x:Name="MessageText"
+                   Foreground="White"
+                   FontSize="14"
+                   TextWrapping="Wrap"/>
+    </Border>
+</UserControl>
