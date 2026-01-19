@@ -1,0 +1,15 @@
+# Visual Studio
+.vs/
+*.user
+*.suo
+
+# Build output
+bin/
+obj/
+
+# SQLite
+*.db-shm
+*.db-wal
+
+# Other
+*.cache

@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Stocky.Client/Stocky.Client.csproj" />
+  <Project Path="Stocky.Core/Stocky.Core.csproj" />
+  <Project Path="Stocky.Service/Stocky.Service.csproj" />
+  <Project Path="Stocky/Stocky.csproj" />
+</Solution>

@@ -1,0 +1,121 @@
+﻿<Window x:Class="Stocky.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:sp="clr-namespace:ScottPlot.WPF;assembly=ScottPlot.WPF"
+        Title="Stocky" Height="900" Width="1400">
+
+    <Grid>
+
+        <!-- ============================
+             COLUMN DEFINITIONS
+             ============================ -->
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="ColWatchlist" Width="250" />
+            <ColumnDefinition Width="5" />
+            <!-- splitter column -->
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- ============================
+             WATCHLIST PANEL
+             ============================ -->
+        <StackPanel Grid.Column="0" Margin="10">
+            <TextBlock Text="Watchlist" FontSize="20" Margin="0 0 0 10"/>
+
+            <TextBox x:Name="TickerInput"
+         KeyDown="TickerInput_KeyDown"
+         Margin="0 0 0 10"
+         Text="Enter symbol..."
+         Foreground="Gray"
+         FontSize="16"
+         GotFocus="TickerInput_GotFocus"
+         LostFocus="TickerInput_LostFocus"/>
+
+
+            <ListBox x:Name="Watchlist"
+                     SelectionChanged="Watchlist_SelectionChanged">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <DockPanel LastChildFill="False">
+
+                            <TextBlock Text="{Binding}"
+                       FontSize="16"
+                       Margin="5"
+                       DockPanel.Dock="Left"/>
+
+                            <Button Content="X"
+                    Click="DeleteTicker_Click"
+                    Tag="{Binding}"
+                    DockPanel.Dock="Right"
+                    HorizontalAlignment="Right"
+                    Background="Transparent"
+                    Foreground="Red"
+                    BorderThickness="0"
+                    FontWeight="Bold"/>
+                        </DockPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+
+            </ListBox>
+        </StackPanel>
+
+        <!-- ============================
+             VERTICAL SPLITTER (WATCHLIST)
+             ============================ -->
+        <GridSplitter Grid.Column="1"
+                      Width="5"
+                      HorizontalAlignment="Stretch"
+                      VerticalAlignment="Stretch"
+                      Background="Gray" />
+
+        <!-- ============================
+             CHART PANELS
+             ============================ -->
+        <Grid Grid.Column="2">
+
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <!-- Symbol label -->
+                <RowDefinition x:Name="RowCandles" Height="3*" />
+                <RowDefinition Height="5" />
+                <!-- splitter -->
+                <RowDefinition x:Name="RowMacdFast" Height="2*" />
+                <RowDefinition Height="5" />
+                <!-- splitter -->
+                <RowDefinition x:Name="RowMacdSlow" Height="1*" />
+            </Grid.RowDefinitions>
+
+            <!-- SYMBOL LABEL -->
+            <TextBlock x:Name="SelectedSymbolLabel"
+                       Text="Symbol: —"
+                       FontSize="20"
+                       Margin="10"
+                       Grid.Row="0"/>
+
+            <!-- CANDLES -->
+            <sp:WpfPlot x:Name="WpfPlotCandles" Grid.Row="1"/>
+
+            <!-- SPLITTER: Candles ↕ MACD Fast -->
+            <GridSplitter Grid.Row="2"
+                          Height="5"
+                          HorizontalAlignment="Stretch"
+                          VerticalAlignment="Center"
+                          Background="Gray" />
+
+            <!-- MACD FAST -->
+            <sp:WpfPlot x:Name="WpfPlotMacdFast" Grid.Row="3"/>
+
+            <!-- SPLITTER: MACD Fast ↕ MACD Slow -->
+            <GridSplitter Grid.Row="4"
+                          Height="5"
+                          HorizontalAlignment="Stretch"
+                          VerticalAlignment="Center"
+                          Background="Gray" />
+
+            <!-- MACD SLOW -->
+            <sp:WpfPlot x:Name="WpfPlotMacdSlow" Grid.Row="5"/>
+
+        </Grid>
+
+    </Grid>
+</Window>
