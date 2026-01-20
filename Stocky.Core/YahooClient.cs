@@ -1,4 +1,5 @@
-﻿using System.Text.Json;
+﻿using Microsoft.Extensions.Logging;
+using System.Text.Json;
 
 public static class YahooClient
 {
@@ -10,42 +11,48 @@ public static class YahooClient
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
     }
 
-    public static async Task<JsonDocument> GetHistoryAsync(string symbol, DateTime start, DateTime end)
+    public static async Task<JsonDocument> GetHistoryAsync(
+    string symbol,
+    bool firstLoad,
+    DateTime start,
+    DateTime end, ILogger logger)
     {
         long period1 = new DateTimeOffset(start).ToUnixTimeSeconds();
         long period2 = new DateTimeOffset(end).ToUnixTimeSeconds();
 
-        period1 = Math.Max(period1, 0);
-        period2 = Math.Max(period2, 0);
-
         string url;
 
-        // Crypto symbols (BTC-USD, ETH-USD, DOGE-USD, etc.)
-        // DO NOT reliably support period1/period2 for incremental ranges.
-        if (symbol.Contains('-') || symbol.EndsWith("=X"))
+        bool isCrypto = symbol.Contains('-') || symbol.EndsWith("=X");
+
+        if (isCrypto)
         {
-            // If this is the first load (start == MinValue or very old), load full history
-            if (start.Year < 2010)
+            if (firstLoad)
             {
-                url = $"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?interval=1d&range=max";
+                // Full daily history for crypto
+                url = $"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?interval=1d&range=5y";
             }
             else
             {
-                // Incremental update → 1 month is always safe
-                url = $"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?interval=1d&range=1mo";
+                // Incremental daily history
+                url = $"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?interval=1d&range=3mo";
             }
         }
         else
         {
-            // Stocks, ETFs, indices → period1/period2 is correct
+            // Stocks use period1/period2
             url =
                 $"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}" +
                 $"?interval=1d&period1={period1}&period2={period2}";
         }
 
+        logger.LogInformation("[YAHOOCLIENT.CS] URL: {url}", url);
+
         string json = await _http.GetStringAsync(url);
         return JsonDocument.Parse(json);
     }
+
+
+
 
 
 

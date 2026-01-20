@@ -22,11 +22,15 @@ public class StockUpdateHub : Hub
 
         symbol = symbol.Trim().ToUpperInvariant();
 
-        // Quick validation: Yahoo returns 404 for invalid symbols
+        // Validate symbol before doing any heavy work
         if (!await YahooClient.SymbolExists(symbol))
             throw new HubException($"Symbol '{symbol}' is not recognized.");
 
-        await _worker.HandleImmediateUpdate(symbol, Context.ConnectionId);
+        // Run the update in the background so the hub doesn't time out
+        _ = Task.Run(async () =>
+        {
+            await _worker.HandleImmediateUpdate(symbol, Context.ConnectionId);
+        });
     }
 }
 

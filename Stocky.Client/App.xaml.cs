@@ -5,18 +5,26 @@ namespace Stocky.Client;
 
 public partial class App : Application
 {
-    public static StockyHubClient Hub { get; private set; } = null!;
+    public static StockyHubClient? Hub { get; private set; }
 
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
-        // Initialize the hub FIRST
         Hub = new StockyHubClient();
-        await Hub.StartAsync();
 
-        // Only now create the MainWindow
+        try
+        {
+            await Hub.StartAsync();
+        }
+        catch
+        {
+            // Server unavailable — run client in offline mode
+            Hub = null;
+        }
+
         var window = new MainWindow();
         window.Show();
     }
 }
+

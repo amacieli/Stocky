@@ -111,23 +111,36 @@ public partial class MainWindow : Window
         plot.Axes.SetLimitsX(xMin, xMax); // X only
     }
 
-    public static void AutoScaleCandlesY(ScottPlot.Plot plot, double[] xs, double[] lows, double[] highs)
+    public static void AutoScaleCandlesY(ScottPlot.Plot plot, double[] xs, double[] lows, double[] highs, double[] sma50, double[] sma200)
     {
-        // 1. Visible X-range
         var limits = plot.Axes.GetLimits();
         double xMin = limits.Left;
         double xMax = limits.Right;
 
-        // 2. Visible indices
         int start = Array.FindIndex(xs, x => x >= xMin);
         int end = Array.FindLastIndex(xs, x => x <= xMax);
 
         if (start < 0 || end < 0 || end <= start)
             return;
 
-        // 3. Slice visible highs/lows
-        double yMin = lows[start..(end + 1)].Where(v => !double.IsNaN(v)).Min();
-        double yMax = highs[start..(end + 1)].Where(v => !double.IsNaN(v)).Max();
+        // Slice visible ranges
+        var lowsSlice = lows[start..(end + 1)].Where(v => !double.IsNaN(v));
+        var highsSlice = highs[start..(end + 1)].Where(v => !double.IsNaN(v));
+        var sma50Slice = sma50[start..(end + 1)].Where(v => !double.IsNaN(v));
+        var sma200Slice = sma200[start..(end + 1)].Where(v => !double.IsNaN(v));
+
+        // Combine all visible values
+        var allValues = lowsSlice
+            .Concat(highsSlice)
+            .Concat(sma50Slice)
+            .Concat(sma200Slice)
+            .ToArray();
+
+        if (allValues.Length == 0)
+            return;
+
+        double yMin = allValues.Min();
+        double yMax = allValues.Max();
 
         if (yMax == yMin)
         {
@@ -137,9 +150,9 @@ public partial class MainWindow : Window
 
         double padding = (yMax - yMin) * 0.05;
 
-        // 4. Apply Y-limits
         plot.Axes.SetLimitsY(yMin - padding, yMax + padding);
     }
+
 
 
 
@@ -259,7 +272,7 @@ public partial class MainWindow : Window
     public async Task LoadChartsForSymbol(string symbol)
     {
         _syncing = true; // <--- prevent sync events from firing
-        int lookback = 50;
+        int lookback = 100;
 
         // Clear old plots
         _plotCandles.Clear();
@@ -271,6 +284,12 @@ public partial class MainWindow : Window
             .Where(c => c.Symbol == symbol)
             .OrderBy(c => c.DateTime)
             .ToList();
+
+        if (candles.Count == 0)
+        { 
+            _syncing = false;
+            return;
+        }
 
         _lows = candles.Select(c => c.Low).ToArray();
         _highs = candles.Select(c => c.High).ToArray();
@@ -428,7 +447,7 @@ public partial class MainWindow : Window
         _plotMacdFast.Axes.SetLimitsX(limits.Left, limits.Right);
         _plotMacdSlow.Axes.SetLimitsX(limits.Left, limits.Right);
 
-        AutoScaleCandlesY(_plotCandles, _xs, _lows, _highs); 
+        AutoScaleCandlesY(_plotCandles, _xs, _lows, _highs, sma50, sma200); 
         AutoScaleMacdY(_plotMacdFast, _xs, _macdA_line, _macdA_signal, _macdA_hist);
         AutoScaleMacdY(_plotMacdSlow, _xs, _macdB_line, _macdB_signal, _macdB_hist);
 
@@ -448,6 +467,7 @@ public partial class MainWindow : Window
         _plotCandles.Axes.SetLimitsX(limits.Left, limits.Right);
         _plotMacdSlow.Axes.SetLimitsX(limits.Left, limits.Right);
 
+        AutoScaleCandlesY(_plotCandles, _xs, _lows, _highs, sma50, sma200);
         AutoScaleMacdY(_plotMacdFast, _xs, _macdA_line, _macdA_signal, _macdA_hist);
         AutoScaleMacdY(_plotMacdSlow, _xs, _macdB_line, _macdB_signal, _macdB_hist);
 
@@ -467,6 +487,7 @@ public partial class MainWindow : Window
         _plotCandles.Axes.SetLimitsX(limits.Left, limits.Right);
         _plotMacdFast.Axes.SetLimitsX(limits.Left, limits.Right);
 
+        AutoScaleCandlesY(_plotCandles, _xs, _lows, _highs, sma50, sma200);
         AutoScaleMacdY(_plotMacdFast, _xs, _macdA_line, _macdA_signal, _macdA_hist);
         AutoScaleMacdY(_plotMacdSlow, _xs, _macdB_line, _macdB_signal, _macdB_hist);
 

@@ -70,6 +70,8 @@ public partial class Worker : BackgroundService
         {
             attempt++;
 
+            _logger.LogInformation("[WORKER] Updating {symbol} (attempt {attempt})", symbol, attempt);
+
             try
             {
                 using var scope = _scopeFactory.CreateScope();
@@ -77,7 +79,7 @@ public partial class Worker : BackgroundService
 
                 _logger.LogInformation("Updating {symbol} (attempt {attempt})", symbol, attempt);
 
-                int inserted = await HistoryUpdater.LoadHistoryIncremental(db, symbol, token);
+                int inserted = await HistoryUpdater.LoadHistoryIncremental(db, symbol, _logger, token);
                 IndicatorCalculator.ComputeIndicatorsForSymbol(db, symbol);
 
                 await db.SaveChangesAsync(token);
@@ -106,10 +108,14 @@ public partial class Worker : BackgroundService
         using var scope = _scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-        await HistoryUpdater.LoadHistoryIncremental(db, symbol, CancellationToken.None);
+        await HistoryUpdater.LoadHistoryIncremental(db, symbol, _logger, CancellationToken.None);
         IndicatorCalculator.ComputeIndicatorsForSymbol(db, symbol);
         await db.SaveChangesAsync();
-
+        if (!db.Watchlist.Any(w => w.Symbol == symbol))
+        {
+            await db.Watchlist.AddAsync(new WatchlistItem { Symbol = symbol });
+            await db.SaveChangesAsync();
+        }
         await _hub.Clients.Client(connectionId).SendAsync("UpdateComplete", symbol);
     }
 }
